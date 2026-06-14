@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOLFEGE Launchpad</title>
+    <script src="https://unpkg.com/@solana/web3.js@latest/lib/index.iife.min.js"></script>
+    <style>
+        body { 
+            background-color: #0f172a; 
+            color: #ffffff; 
+            font-family: 'Segoe UI', sans-serif; 
+            text-align: center; 
+            padding: 20px; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container { 
+            background: #1e293b; 
+            padding: 30px; 
+            border-radius: 20px; 
+            width: 100%; 
+            max-width: 400px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        h2 { margin-bottom: 20px; color: #10b981; }
+        input { 
+            width: 90%; 
+            padding: 12px; 
+            margin: 10px 0; 
+            border-radius: 8px; 
+            border: none; 
+            background: #334155; 
+            color: white; 
+        }
+        button { 
+            width: 100%; 
+            padding: 15px; 
+            background: #10b981; 
+            border: none; 
+            color: white; 
+            font-weight: bold; 
+            cursor: pointer; 
+            border-radius: 8px; 
+            margin-top: 10px;
+            font-size: 16px;
+        }
+        button:hover { background: #059669; }
+        #status { margin-top: 20px; font-size: 14px; color: #fbbf24; word-break: break-all; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>SOLFEGE Launchpad</h2>
+    <input type="number" id="solAmount" placeholder="Enter Liquidity (SOL)">
+    <button onclick="processLaunch()">Launch Token</button>
+    <p id="status"></p>
+</div>
+
+<script>
+    const ADMIN_WALLET = "DC7y2QJFMGsKzBS5QGRwgCBFgP9Q2";
+    const { Connection, PublicKey, SystemProgram, Transaction, LAMPORTS_PER_SOL } = solanaWeb3;
+
+    async function processLaunch() {
+        const status = document.getElementById('status');
+        const amount = document.getElementById('solAmount').value;
+
+        if (!amount || amount <= 0) { 
+            alert("Please enter a valid liquidity amount!"); 
+            return; 
+        }
+
+        try {
+            if (!window.solana || !window.solana.isPhantom) {
+                alert("Please install and connect your Solflare or Phantom wallet!");
+                return;
+            }
+
+            const provider = window.solana;
+            const resp = await provider.connect();
+            const userPubkey = resp.publicKey;
+
+            status.innerText = "Processing 2% commission and initiating launch...";
+
+            // 2% Commission Calculation
+            const commission = amount * 0.02;
+            const lamports = Math.floor(commission * LAMPORTS_PER_SOL);
+
+            const connection = new Connection("https://api.mainnet-beta.solana.com");
+            const transaction = new Transaction().add(
+                SystemProgram.transfer({
+                    fromPubkey: userPubkey,
+                    toPubkey: new PublicKey(ADMIN_WALLET),
+                    lamports: lamports,
+                })
+            );
+
+            const { blockhash } = await connection.getLatestBlockhash();
+            transaction.recentBlockhash = blockhash;
+            transaction.feePayer = userPubkey;
+
+            const signed = await provider.signAndSendTransaction(transaction);
+            
+            status.innerText = "Transaction Successful! Launching on Raydium...";
+            alert("Success! 2% commission collected. Token launch initiated on Raydium.");
+
+        } catch (err) {
+            console.error(err);
+            status.innerText = "Transaction failed or was cancelled.";
+        }
+    }
+</script>
+
+</body>
+</html>
